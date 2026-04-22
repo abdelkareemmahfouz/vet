@@ -1,0 +1,506 @@
+<<<<<<< HEAD
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<!--     
+     Develped by: abdekareem mafouz 
+    01090075321
+    abdelkareemmahfouz@gmail.com  -->
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>منصة العيادة البيطرية - تسجيل الدخول</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background:linear-gradient(180deg, #0800ff 21% , transparent 100%);
+        }
+        body.dark-theme .auth-container {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+        .auth-card {
+            max-width: 450px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            transition: var(--transition);
+        }
+        body.dark-theme .auth-card {
+            background: var(--card-dark);
+            border: 1px solid var(--accent-gold);
+        }
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .auth-header h1 {
+            color: var(--primary-light);
+            margin-bottom: 10px;
+        }
+        body.dark-theme .auth-header h1 {
+            color: var(--accent-gold);
+        }
+        .auth-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--border-light);
+        }
+        .auth-tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-secondary-light);
+            transition: var(--transition);
+        }
+        .auth-tab.active {
+            color: var(--primary-light);
+            border-bottom: 3px solid var(--primary-light);
+        }
+        body.dark-theme .auth-tab.active {
+            color: var(--accent-gold);
+            border-bottom-color: var(--accent-gold);
+        }
+        .auth-form {
+            display: none;
+        }
+        .auth-form.active {
+            display: block;
+        }
+        .notice-box {
+            background: #e8f0fe;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #1877f2;
+            font-size: 0.9rem;
+        }
+        body.dark-theme .notice-box {
+            background: rgba(255,215,0,0.1);
+            color: var(--accent-gold);
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>🐾 عيادتي البيطرية</h1>
+                <p>منصة متكاملة لإدارة عيادتك البيطرية</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('login')">تسجيل الدخول</button>
+                <button class="auth-tab" onclick="switchAuthTab('register')">حساب جديد</button>
+            </div>
+            
+            <!-- نموذج تسجيل الدخول -->
+            <form id="loginForm" class="auth-form active" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>البريد الإلكتروني</label>
+                    <input type="email" name="email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%">دخول</button>
+            </form>
+            
+            <!-- نموذج التسجيل -->
+            <form id="registerForm" class="auth-form" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label>الاسم الكامل</label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>البريد الإلكتروني</label>
+                    <input type="email" name="email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور</label>
+                    <input type="password" name="password" class="form-control" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label>تأكيد كلمة المرور</label>
+                    <input type="password" name="confirmPassword" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>رقم الهاتف (لتنبيهات واتساب)</label>
+                    <input type="tel" name="phone" class="form-control" placeholder="مثال: 201234567890" required>
+                </div>
+                <div class="form-group">
+                    <label>اسم العيادة</label>
+                    <input type="text" name="clinicName" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>الدور الوظيفي</label>
+                    <select name="role" class="form-control">
+                        <option value="vet">طبيب بيطري</option>
+                        <option value="assistant">مساعد طبيب</option>
+                    </select>
+                </div>
+                
+                <!-- ملاحظة: اختيار الباقة أصبح مخفيًا/معطلًا حسب النظام الجديد -->
+                <div class="notice-box">
+                    <i class="fas fa-info-circle"></i>
+                    جميع الحسابات الجديدة تبدأ بباقة Basic مجانية (100 رسالة / 50 تشخيص). بعد مراجعة الطلب، يمكن ترقية باقتك.
+                </div>
+                <!-- نرسل قيمة افتراضية فقط (سيتم تجاهلها في الخلفية) -->
+                <input type="hidden" name="subscriptionPlan" value="basic">
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%">إنشاء حساب</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+            if (tab === 'login') {
+                document.querySelector('.auth-tab:first-child').classList.add('active');
+                document.getElementById('loginForm').classList.add('active');
+            } else {
+                document.querySelector('.auth-tab:last-child').classList.add('active');
+                document.getElementById('registerForm').classList.add('active');
+            }
+        }
+        
+        async function handleLogin(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            try {
+                showLoading(e.target.querySelector('button'));
+                const response = await API.login(data.email, data.password);
+                if (response.success) {
+                    localStorage.setItem('sessionId', response.sessionId);
+                    localStorage.setItem('user', JSON.stringify(response.user));
+                    window.location.href = 'dashboard.html';
+                } else {
+                    showAlert(response.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('حدث خطأ في الاتصال', 'danger');
+            } finally {
+                hideLoading(e.target.querySelector('button'));
+            }
+        }
+        
+        async function handleRegister(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            if (data.password !== data.confirmPassword) {
+                showAlert('كلمتا المرور غير متطابقتين', 'danger');
+                return;
+            }
+            delete data.confirmPassword;
+            try {
+                showLoading(e.target.querySelector('button'));
+                const response = await API.register(data);
+                if (response.success) {
+                    showAlert(response.message || 'تم إنشاء الحساب بنجاح! حسابك قيد المراجعة.', 'success');
+                    switchAuthTab('login');
+                } else {
+                    showAlert(response.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('حدث خطأ في الاتصال', 'danger');
+            } finally {
+                hideLoading(e.target.querySelector('button'));
+            }
+        }
+        
+        function showLoading(btn) {
+            btn.disabled = true;
+            btn.setAttribute('data-original', btn.innerHTML);
+            btn.innerHTML = '<span class="loading"></span> جاري التحميل...';
+        }
+        function hideLoading(btn) {
+            btn.disabled = false;
+            btn.innerHTML = btn.getAttribute('data-original') || 'تسجيل';
+        }
+        function showAlert(msg, type) {
+            const div = document.createElement('div');
+            div.className = `alert alert-${type}`;
+            div.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:10000;min-width:300px;';
+            div.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':'exclamation-circle'}"></i> ${msg}`;
+            document.body.appendChild(div);
+            setTimeout(() => { div.style.opacity='0'; setTimeout(()=>div.remove(),300); }, 4000);
+        }
+        document.querySelectorAll('button[type="submit"]').forEach(b => b.setAttribute('data-original', b.innerHTML));
+    </script>
+</body>
+=======
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<!--     
+     Develped by: abdekareem mafouz 
+    01090075321
+    abdelkareemmahfouz@gmail.com  -->
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>منصة العيادة البيطرية - تسجيل الدخول</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background:linear-gradient(180deg, #0800ff 21% , transparent 100%);
+        }
+        body.dark-theme .auth-container {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+        .auth-card {
+            max-width: 450px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            transition: var(--transition);
+        }
+        body.dark-theme .auth-card {
+            background: var(--card-dark);
+            border: 1px solid var(--accent-gold);
+        }
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .auth-header h1 {
+            color: var(--primary-light);
+            margin-bottom: 10px;
+        }
+        body.dark-theme .auth-header h1 {
+            color: var(--accent-gold);
+        }
+        .auth-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--border-light);
+        }
+        .auth-tab {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--text-secondary-light);
+            transition: var(--transition);
+        }
+        .auth-tab.active {
+            color: var(--primary-light);
+            border-bottom: 3px solid var(--primary-light);
+        }
+        body.dark-theme .auth-tab.active {
+            color: var(--accent-gold);
+            border-bottom-color: var(--accent-gold);
+        }
+        .auth-form {
+            display: none;
+        }
+        .auth-form.active {
+            display: block;
+        }
+        .notice-box {
+            background: #e8f0fe;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #1877f2;
+            font-size: 0.9rem;
+        }
+        body.dark-theme .notice-box {
+            background: rgba(255,215,0,0.1);
+            color: var(--accent-gold);
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>🐾 عيادتي البيطرية</h1>
+                <p>منصة متكاملة لإدارة عيادتك البيطرية</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('login')">تسجيل الدخول</button>
+                <button class="auth-tab" onclick="switchAuthTab('register')">حساب جديد</button>
+            </div>
+            
+            <!-- نموذج تسجيل الدخول -->
+            <form id="loginForm" class="auth-form active" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>البريد الإلكتروني</label>
+                    <input type="email" name="email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%">دخول</button>
+            </form>
+            
+            <!-- نموذج التسجيل -->
+            <form id="registerForm" class="auth-form" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label>الاسم الكامل</label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>البريد الإلكتروني</label>
+                    <input type="email" name="email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>كلمة المرور</label>
+                    <input type="password" name="password" class="form-control" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label>تأكيد كلمة المرور</label>
+                    <input type="password" name="confirmPassword" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>رقم الهاتف (لتنبيهات واتساب)</label>
+                    <input type="tel" name="phone" class="form-control" placeholder="مثال: 201234567890" required>
+                </div>
+                <div class="form-group">
+                    <label>اسم العيادة</label>
+                    <input type="text" name="clinicName" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>الدور الوظيفي</label>
+                    <select name="role" class="form-control">
+                        <option value="vet">طبيب بيطري</option>
+                        <option value="assistant">مساعد طبيب</option>
+                    </select>
+                </div>
+                
+                <!-- ملاحظة: اختيار الباقة أصبح مخفيًا/معطلًا حسب النظام الجديد -->
+                <div class="notice-box">
+                    <i class="fas fa-info-circle"></i>
+                    جميع الحسابات الجديدة تبدأ بباقة Basic مجانية (100 رسالة / 50 تشخيص). بعد مراجعة الطلب، يمكن ترقية باقتك.
+                </div>
+                <!-- نرسل قيمة افتراضية فقط (سيتم تجاهلها في الخلفية) -->
+                <input type="hidden" name="subscriptionPlan" value="basic">
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%">إنشاء حساب</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+            if (tab === 'login') {
+                document.querySelector('.auth-tab:first-child').classList.add('active');
+                document.getElementById('loginForm').classList.add('active');
+            } else {
+                document.querySelector('.auth-tab:last-child').classList.add('active');
+                document.getElementById('registerForm').classList.add('active');
+            }
+        }
+        
+        async function handleLogin(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            try {
+                showLoading(e.target.querySelector('button'));
+                const response = await API.login(data.email, data.password);
+                if (response.success) {
+                    localStorage.setItem('sessionId', response.sessionId);
+                    localStorage.setItem('user', JSON.stringify(response.user));
+                    window.location.href = 'dashboard.html';
+                } else {
+                    showAlert(response.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('حدث خطأ في الاتصال', 'danger');
+            } finally {
+                hideLoading(e.target.querySelector('button'));
+            }
+        }
+        
+        async function handleRegister(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            if (data.password !== data.confirmPassword) {
+                showAlert('كلمتا المرور غير متطابقتين', 'danger');
+                return;
+            }
+            delete data.confirmPassword;
+            try {
+                showLoading(e.target.querySelector('button'));
+                const response = await API.register(data);
+                if (response.success) {
+                    showAlert(response.message || 'تم إنشاء الحساب بنجاح! حسابك قيد المراجعة.', 'success');
+                    switchAuthTab('login');
+                } else {
+                    showAlert(response.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('حدث خطأ في الاتصال', 'danger');
+            } finally {
+                hideLoading(e.target.querySelector('button'));
+            }
+        }
+        
+        function showLoading(btn) {
+            btn.disabled = true;
+            btn.setAttribute('data-original', btn.innerHTML);
+            btn.innerHTML = '<span class="loading"></span> جاري التحميل...';
+        }
+        function hideLoading(btn) {
+            btn.disabled = false;
+            btn.innerHTML = btn.getAttribute('data-original') || 'تسجيل';
+        }
+        function showAlert(msg, type) {
+            const div = document.createElement('div');
+            div.className = `alert alert-${type}`;
+            div.style.cssText = 'position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:10000;min-width:300px;';
+            div.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':'exclamation-circle'}"></i> ${msg}`;
+            document.body.appendChild(div);
+            setTimeout(() => { div.style.opacity='0'; setTimeout(()=>div.remove(),300); }, 4000);
+        }
+        document.querySelectorAll('button[type="submit"]').forEach(b => b.setAttribute('data-original', b.innerHTML));
+    </script>
+</body>
+>>>>>>> 26d824b ( js edit)
+</html>

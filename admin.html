@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<!--     
+     Develped by: abdekareem mafouz 
+    01090075321
+    abdelkareemmahfouz@gmail.com  -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة المسؤول - عيادتي البيطرية</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <i class="fas fa-paw"></i>
+            <span>لوحة المسؤول</span>
+        </div>
+        <div class="navbar-menu">
+            <span id="userName"></span>
+            <button class="theme-toggle" onclick="toggleTheme()">
+                <i class="fas fa-moon"></i>
+                <span>الوضع الداكن</span>
+            </button>
+            <a href="dashboard.html" class="btn-outline">الرئيسية</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="card">
+            <h3><i class="fas fa-user-clock"></i> حسابات بانتظار التفعيل</h3>
+            <div id="pendingUsersList"></div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        let currentUser;
+        document.addEventListener('DOMContentLoaded', async () => {
+            currentUser = checkAuth();
+            if (!currentUser || currentUser.role !== 'admin') {
+                window.location.href = 'dashboard.html';
+                return;
+            }
+            document.getElementById('userName').textContent = currentUser.name;
+            applySavedTheme();
+            await loadPendingUsers();
+        });
+
+        async function loadPendingUsers() {
+            try {
+                showGlobalLoading();
+                const response = await API.getPendingUsers();
+                if (response.success) {
+                    displayPendingUsers(response.users);
+                } else {
+                    showAlert(response.error, 'danger');
+                }
+            } catch (e) {
+                showAlert('خطأ في التحميل', 'danger');
+            } finally {
+                hideGlobalLoading();
+            }
+        }
+
+        function displayPendingUsers(users) {
+            const container = document.getElementById('pendingUsersList');
+            if (!users.length) {
+                container.innerHTML = '<p>لا توجد حسابات معلقة.</p>';
+                return;
+            }
+            let html = '<div class="table-responsive"><table class="table"><thead><tr><th>الاسم</th><th>البريد</th><th>الهاتف</th><th>العيادة</th><th>الباقة</th><th>الكوتا</th><th>إجراء</th></tr></thead><tbody>';
+            users.forEach(u => {
+                html += `<tr>
+                    <td>${u.name}</td>
+                    <td>${u.email}</td>
+                    <td>${u.phone}</td>
+                    <td>${u.clinicName || ''}</td>
+                    <td>
+                        <select id="plan-${u.id}" class="form-control">
+                            <option value="basic">Basic (100/50)</option>
+                            <option value="standard">Standard (500/200)</option>
+                            <option value="premiere">Premiere (∞/500)</option>
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" id="msg-${u.id}" placeholder="رسائل" value="100" class="form-control" style="width:80px;display:inline;">
+                        /
+                        <input type="number" id="diag-${u.id}" placeholder="تشخيص" value="50" class="form-control" style="width:80px;display:inline;">
+                    </td>
+                    <td>
+                        <button class="btn btn-primary btn-sm" onclick="activateUser('${u.id}')">تفعيل</button>
+                        <button class="btn btn-outline btn-sm" onclick="rejectUser('${u.id}')">رفض</button>
+                    </td>
+                </tr>`;
+            });
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+        }
+
+        async function activateUser(userId) {
+            const plan = document.getElementById(`plan-${userId}`).value;
+            const msgQuota = parseInt(document.getElementById(`msg-${userId}`).value) || 100;
+            const diagQuota = parseInt(document.getElementById(`diag-${userId}`).value) || 50;
+            try {
+                showGlobalLoading();
+                const response = await API.updateUserStatus({ userId, status: 'active', plan, messageQuota: msgQuota, diagnosisQuota: diagQuota });
+                if (response.success) {
+                    showAlert('تم تفعيل الحساب بنجاح', 'success');
+                    loadPendingUsers();
+                } else {
+                    showAlert(response.error, 'danger');
+                }
+            } catch (e) {
+                showAlert('خطأ', 'danger');
+            } finally {
+                hideGlobalLoading();
+            }
+        }
+
+        async function rejectUser(userId) {
+            if (!confirm('هل أنت متأكد من رفض هذا الحساب؟')) return;
+            try {
+                showGlobalLoading();
+                const response = await API.updateUserStatus({ userId, status: 'suspended' });
+                if (response.success) {
+                    showAlert('تم رفض الحساب', 'success');
+                    loadPendingUsers();
+                } else {
+                    
+                    showAlert(response.error, 'danger');
+                }
+            } catch (e) {
+                showAlert('خطأ', 'danger');
+            } finally {
+                hideGlobalLoading();
+            }
+        }
+
+        function applySavedTheme() {
+            if (localStorage.getItem('darkTheme') === 'true') {
+                document.body.classList.add('dark-theme');
+                document.querySelector('.theme-toggle i').classList.replace('fa-moon', 'fa-sun');
+                document.querySelector('.theme-toggle span').textContent = 'الوضع الفاتح';
+            }
+        }
+        function toggleTheme() {
+            document.body.classList.toggle('dark-theme');
+            const isDark = document.body.classList.contains('dark-theme');
+            localStorage.setItem('darkTheme', isDark);
+            const icon = document.querySelector('.theme-toggle i');
+            const text = document.querySelector('.theme-toggle span');
+            if (isDark) {
+                icon.classList.replace('fa-moon', 'fa-sun');
+                text.textContent = 'الوضع الفاتح';
+            } else {
+                icon.classList.replace('fa-sun', 'fa-moon');
+                text.textContent = 'الوضع الداكن';
+            }
+            if (typeof dashboardCharts !== 'undefined') dashboardCharts.refreshThemes();
+        }
+        // دوال showAlert, showGlobalLoading, hideGlobalLoading موجودة في app.js
+    </script>
+</body>
+</html>

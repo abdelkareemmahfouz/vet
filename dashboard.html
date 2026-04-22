@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>لوحة التحكم - عيادتي البيطرية</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .welcome-banner {
+            background: linear-gradient(135deg, var(--primary-light), var(--primary-dark));
+            color: white;
+            padding: 25px;
+            border-radius: var(--border-radius);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        body.dark-theme .welcome-banner {
+            background: linear-gradient(135deg, var(--card-dark), var(--secondary-dark-theme));
+            border: 1px solid var(--accent-gold);
+        }
+        .quota-info {
+            display: flex;
+            gap: 20px;
+        }
+        .quota-item {
+            text-align: center;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+        .alert-item {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .low-stock-alert {
+            background: #fff3cd;
+            border-right: 4px solid #f7b731;
+        }
+        .recent-diagnosis {
+            background: #d1ecf1;
+            border-right: 4px solid var(--primary-light);
+        }
+        body.dark-theme .low-stock-alert {
+            background: rgba(247, 183, 49, 0.1);
+            border-right-color: #f7b731;
+        }
+        body.dark-theme .recent-diagnosis {
+            background: rgba(24, 119, 242, 0.1);
+            border-right-color: var(--accent-gold);
+        }
+        .sidebar-nav {
+            list-style: none;
+            padding: 0;
+        }
+        .sidebar-nav li {
+            margin-bottom: 10px;
+        }
+        .sidebar-nav a {
+            display: block;
+            text-align: right;
+        }
+        #adminLink {
+            display: none;
+        }
+        @media (max-width: 768px) {
+            .welcome-banner {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+            .quota-info {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- الشريط العلوي -->
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <i class="fas fa-paw"></i>
+            <span>عيادتي البيطرية</span>
+        </div>
+        <div class="navbar-menu">
+            <span id="userName"></span>
+            <button class="theme-toggle" onclick="toggleTheme()">
+                <i class="fas fa-moon"></i>
+                <span>الوضع الداكن</span>
+            </button>
+            <button class="btn-outline" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i>
+                تسجيل خروج
+            </button>
+        </div>
+    </nav>
+    
+    <div class="dashboard-layout">
+        <!-- القائمة الجانبية -->
+        <aside class="sidebar">
+            <nav>
+                <ul class="sidebar-nav">
+                    <li><a href="dashboard.html" class="btn btn-primary"><i class="fas fa-home"></i> الرئيسية</a></li>
+                    <li><a href="inventory.html" class="btn btn-outline"><i class="fas fa-box"></i> المخزون</a></li>
+                    <li><a href="sales.html" class="btn btn-outline"><i class="fas fa-shopping-cart"></i> المبيعات</a></li>
+                    <li><a href="diagnoses.html" class="btn btn-outline"><i class="fas fa-stethoscope"></i> التشخيص الذكي</a></li>
+                    <li id="adminLink"><a href="admin.html" class="btn btn-outline"><i class="fas fa-user-shield"></i> لوحة المسؤول</a></li>
+                </ul>
+            </nav>
+            <div style="margin-top: 30px; padding: 15px; border-top: 1px solid var(--border-light);">
+                <h4><i class="fas fa-bell"></i> التنبيهات</h4>
+                <div id="sidebarAlerts"></div>
+            </div>
+        </aside>
+        
+        <!-- المحتوى الرئيسي -->
+        <main class="main-content">
+            <!-- بانر الترحيب -->
+            <div class="welcome-banner">
+                <div>
+                    <h2>مرحباً، <span id="welcomeName"></span>!</h2>
+                    <p id="clinicInfo"></p>
+                </div>
+                <div class="quota-info">
+                    <div class="quota-item">
+                        <i class="fas fa-envelope"></i>
+                        <div>رسائل واتساب</div>
+                        <strong><span id="messageQuota">-</span></strong>
+                    </div>
+                    <div class="quota-item">
+                        <i class="fas fa-brain"></i>
+                        <div>تشخيصات AI</div>
+                        <strong><span id="diagnosisQuota">-</span></strong>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- الإحصائيات -->
+            <div class="grid grid-4">
+                <div class="stat-card">
+                    <i class="fas fa-boxes fa-2x"></i>
+                    <div class="stat-value" id="totalItems">0</div>
+                    <div class="stat-label">إجمالي الأصناف</div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    <div class="stat-value" id="lowStockCount">0</div>
+                    <div class="stat-label">أصناف منخفضة</div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-money-bill-wave fa-2x"></i>
+                    <div class="stat-value" id="todayRevenue">0</div>
+                    <div class="stat-label">إيراد اليوم (جنيه)</div>
+                </div>
+                <div class="stat-card">
+                    <i class="fas fa-calendar-alt fa-2x"></i>
+                    <div class="stat-value" id="monthlyRevenue">0</div>
+                    <div class="stat-label">إيراد الشهر (جنيه)</div>
+                </div>
+            </div>
+            
+            <!-- الرسوم البيانية -->
+            <div class="grid grid-2">
+                <div class="card">
+                    <h3><i class="fas fa-chart-line"></i> المبيعات اليومية</h3>
+                    <div class="chart-container">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-chart-pie"></i> توزيع المخزون</h3>
+                    <div class="chart-container">
+                        <canvas id="inventoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- تنبيهات المخزون وأحدث التشخيصات -->
+            <div class="grid grid-2">
+                <div class="card">
+                    <h3><i class="fas fa-bell"></i> تنبيهات المخزون المنخفض</h3>
+                    <div id="lowStockAlerts"></div>
+                </div>
+                <div class="card">
+                    <h3><i class="fas fa-history"></i> أحدث التشخيصات</h3>
+                    <div id="recentDiagnoses"></div>
+                </div>
+            </div>
+            
+            <!-- الأمراض الشائعة -->
+            <div class="card">
+                <h3><i class="fas fa-chart-bar"></i> أكثر الأمراض شيوعاً</h3>
+                <div id="topDiseases" class="grid grid-3"></div>
+            </div>
+            
+            <!-- زر إرسال تقرير واتساب -->
+            <div style="text-align: left; margin-top: 20px;">
+                <button class="btn btn-primary" onclick="sendDailyReport()">
+                    <i class="fab fa-whatsapp"></i> إرسال تقرير اليوم عبر واتساب
+                </button>
+            </div>
+        </main>
+    </div>
+    
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/charts.js"></script>
+    <script>
+        let currentUser;
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            currentUser = checkAuth();
+            if (!currentUser) return;
+            
+            // عرض معلومات المستخدم
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('welcomeName').textContent = currentUser.name;
+            document.getElementById('clinicInfo').textContent = currentUser.clinicName || 'عيادة بيطرية';
+            document.getElementById('messageQuota').textContent = currentUser.messageQuota || 0;
+            document.getElementById('diagnosisQuota').textContent = currentUser.diagnosisQuota || 0;
+            
+            // إظهار رابط المسؤول إذا كان المستخدم admin
+            if (currentUser.role === 'admin') {
+                document.getElementById('adminLink').style.display = 'block';
+            }
+            
+            // تطبيق الثيم المحفوظ
+            applySavedTheme();
+            
+            // تحميل بيانات لوحة التحكم
+            await loadDashboardData();
+        });
+        
+        async function loadDashboardData() {
+            try {
+                showGlobalLoading();
+                const data = await API.getDashboardData();
+                if (data.success) {
+                    updateStats(data.stats);
+                    updateCharts(data.charts);
+                    updateAlerts(data.lowStockItems);
+                    updateRecentDiagnoses(data.recentDiagnoses);
+                    updateTopDiseases(data.topDiseases);
+                }
+            } catch (error) {
+                showAlert('حدث خطأ في تحميل البيانات', 'danger');
+            } finally {
+                hideGlobalLoading();
+            }
+        }
+        
+        function updateStats(stats) {
+            document.getElementById('totalItems').textContent = stats.totalItems;
+            document.getElementById('lowStockCount').textContent = stats.lowStockCount;
+            document.getElementById('todayRevenue').textContent = stats.todayRevenue.toFixed(2);
+            document.getElementById('monthlyRevenue').textContent = stats.monthlyRevenue.toFixed(2);
+        }
+        
+        function updateCharts(chartData) {
+            if (typeof dashboardCharts !== 'undefined') {
+                dashboardCharts.initSalesChart('salesChart', chartData.sales);
+                dashboardCharts.initInventoryChart('inventoryChart', chartData.inventory);
+            }
+        }
+        
+        function updateAlerts(items) {
+            const container = document.getElementById('lowStockAlerts');
+            const sidebarContainer = document.getElementById('sidebarAlerts');
+            
+            if (!items || items.length === 0) {
+                container.innerHTML = '<p class="text-success">لا توجد تنبيهات مخزون منخفض</p>';
+                sidebarContainer.innerHTML = '<p>لا توجد تنبيهات</p>';
+                return;
+            }
+            
+            let html = '';
+            let sidebarHtml = '';
+            items.forEach(item => {
+                html += `
+                    <div class="alert-item low-stock-alert">
+                        <i class="fas fa-exclamation-circle fa-2x"></i>
+                        <div>
+                            <strong>${item.itemName}</strong>
+                            <p>الكمية: ${item.quantity} ${item.unit} | الحد الأدنى: ${item.minThreshold}</p>
+                        </div>
+                    </div>
+                `;
+                sidebarHtml += `<div style="margin-bottom: 10px;">⚠️ ${item.itemName} (${item.quantity})</div>`;
+            });
+            
+            container.innerHTML = html;
+            sidebarContainer.innerHTML = sidebarHtml;
+        }
+        
+        function updateRecentDiagnoses(diagnoses) {
+            const container = document.getElementById('recentDiagnoses');
+            if (!diagnoses || diagnoses.length === 0) {
+                container.innerHTML = '<p>لا توجد تشخيصات حديثة</p>';
+                return;
+            }
+            
+            let html = '';
+            diagnoses.forEach(d => {
+                html += `
+                    <div class="alert-item recent-diagnosis">
+                        <i class="fas fa-notes-medical fa-2x"></i>
+                        <div>
+                            <strong>${d.patientName} - ${d.species}</strong>
+                            <p>${d.symptoms ? d.symptoms.substring(0, 50) + '...' : ''}</p>
+                            <small>${new Date(d.date).toLocaleDateString('ar-EG')}</small>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+        
+        function updateTopDiseases(diseases) {
+            const container = document.getElementById('topDiseases');
+            if (!diseases || diseases.length === 0) {
+                container.innerHTML = '<p>لا توجد بيانات كافية</p>';
+                return;
+            }
+            
+            let html = '';
+            diseases.forEach((d, i) => {
+                html += `
+                    <div class="stat-card">
+                        <div style="font-size: 2rem;">#${i+1}</div>
+                        <div style="font-weight: bold;">${d.name}</div>
+                        <div>${d.count} حالة</div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+        
+        async function sendDailyReport() {
+            if (!currentUser.phone) {
+                showAlert('الرجاء إضافة رقم هاتفك في الملف الشخصي', 'warning');
+                return;
+            }
+            
+            try {
+                showGlobalLoading();
+                const stats = {
+                    todayRevenue: document.getElementById('todayRevenue').textContent,
+                    lowStockCount: document.getElementById('lowStockCount').textContent,
+                    totalDiagnoses: document.querySelector('#recentDiagnoses').children.length
+                };
+                
+                const message = `تقرير يومي من عيادتي البيطرية%0A` +
+                    `الإيرادات اليومية: ${stats.todayRevenue} جنيه%0A` +
+                    `أصناف منخفضة المخزون: ${stats.lowStockCount}%0A` +
+                    `تشخيصات اليوم: ${stats.totalDiagnoses}%0A` +
+                    `تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG')}`;
+                
+                await API.sendWhatsAppAlert(message, currentUser.phone);
+                showAlert('تم إرسال التقرير بنجاح', 'success');
+            } catch (error) {
+                showAlert('فشل إرسال التقرير', 'danger');
+            } finally {
+                hideGlobalLoading();
+            }
+        }
+        
+        function applySavedTheme() {
+            const darkTheme = localStorage.getItem('darkTheme') === 'true';
+            if (darkTheme) {
+                document.body.classList.add('dark-theme');
+                document.querySelector('.theme-toggle i').classList.replace('fa-moon', 'fa-sun');
+                document.querySelector('.theme-toggle span').textContent = 'الوضع الفاتح';
+            }
+        }
+        
+        function toggleTheme() {
+            document.body.classList.toggle('dark-theme');
+            const isDark = document.body.classList.contains('dark-theme');
+            localStorage.setItem('darkTheme', isDark);
+            
+            const icon = document.querySelector('.theme-toggle i');
+            const text = document.querySelector('.theme-toggle span');
+            
+            if (isDark) {
+                icon.classList.replace('fa-moon', 'fa-sun');
+                text.textContent = 'الوضع الفاتح';
+            } else {
+                icon.classList.replace('fa-sun', 'fa-moon');
+                text.textContent = 'الوضع الداكن';
+            }
+            
+            // تحديث ألوان الرسوم البيانية
+            if (typeof dashboardCharts !== 'undefined') {
+                dashboardCharts.refreshThemes();
+            }
+        }
+        
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

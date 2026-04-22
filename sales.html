@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<!--     
+     Develped by: abdekareem mafouz 
+    01090075321
+    abdelkareemmahfouz@gmail.com  -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المبيعات اليومية - عيادتي البيطرية</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <i class="fas fa-paw"></i>
+            <span>عيادتي البيطرية</span>
+        </div>
+        <div class="navbar-menu">
+            <span id="userName"></span>
+            <button class="theme-toggle" onclick="toggleTheme()">
+                <i class="fas fa-moon"></i>
+                <span>الوضع الداكن</span>
+            </button>
+            <a href="dashboard.html" class="btn-outline">
+                <i class="fas fa-arrow-right"></i> الرئيسية
+            </a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="grid grid-2">
+            <!-- نموذج إضافة عملية بيع -->
+            <div class="card">
+                <h3><i class="fas fa-cart-plus"></i> عملية بيع جديدة</h3>
+                <form id="saleForm" onsubmit="addSale(event)">
+                    <div class="form-group">
+                        <label>الصنف *</label>
+                        <select name="itemId" id="itemSelect" class="form-control" required>
+                            <option value="">اختر الصنف</option>
+                        </select>
+                        <small id="stockInfo" style="color: var(--text-secondary-light);"></small>
+                    </div>
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label>الكمية *</label>
+                            <input type="number" name="quantity" id="quantity" class="form-control" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>السعر الإجمالي (جنيه) *</label>
+                            <input type="number" name="totalPrice" class="form-control" step="0.01" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>اسم العميل</label>
+                        <input type="text" name="customerName" class="form-control">
+                    </div>
+                    <div class="grid grid-2">
+                        <div class="form-group">
+                            <label>رقم هاتف العميل</label>
+                            <input type="tel" name="customerPhone" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>اسم الحيوان الأليف</label>
+                            <input type="text" name="petName" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>ملاحظات</label>
+                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">
+                        <i class="fas fa-check"></i> تسجيل البيع
+                    </button>
+                </form>
+            </div>
+            
+            <!-- ملخص مبيعات اليوم -->
+            <div class="card">
+                <h3><i class="fas fa-chart-bar"></i> ملخص اليوم</h3>
+                <div style="text-align: center; padding: 20px;">
+                    <div style="font-size: 3rem; color: var(--primary-light);" id="todayTotal">0</div>
+                    <div>إجمالي مبيعات اليوم (جنيه)</div>
+                </div>
+                <div class="grid grid-2" style="margin-top: 20px;">
+                    <div class="stat-card">
+                        <div class="stat-value" id="salesCount">0</div>
+                        <div class="stat-label">عدد العمليات</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="uniqueCustomers">0</div>
+                        <div class="stat-label">عدد العملاء</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- سجل المبيعات -->
+        <div class="card">
+            <h3><i class="fas fa-history"></i> سجل المبيعات</h3>
+            <div style="margin-bottom: 20px;">
+                <input type="date" id="filterDate" class="form-control" style="width: 200px; display: inline-block;" value="${new Date().toISOString().split('T')[0]}">
+                <button class="btn btn-secondary" onclick="filterSalesByDate()">تصفية</button>
+                <button class="btn btn-outline" onclick="loadAllSales()">عرض الكل</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>التاريخ والوقت</th>
+                            <th>الصنف</th>
+                            <th>الكمية</th>
+                            <th>السعر</th>
+                            <th>العميل</th>
+                            <th>رقم الهاتف</th>
+                            <th>الحيوان</th>
+                        </tr>
+                    </thead>
+                    <tbody id="salesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        let inventoryItems = [];
+        let salesData = [];
+        let currentUser;
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            currentUser = checkAuth();
+            if (!currentUser) return;
+            
+            document.getElementById('userName').textContent = currentUser.name;
+            applySavedTheme();
+            
+            await loadInventoryForSale();
+            await loadSales();
+            
+            document.getElementById('itemSelect').addEventListener('change', updateStockInfo);
+            document.getElementById('filterDate').valueAsDate = new Date();
+        });
+        
+        async function loadInventoryForSale() {
+            try {
+                const response = await API.getInventory();
+                if (response.success) {
+                    inventoryItems = response.items;
+                    const select = document.getElementById('itemSelect');
+                    select.innerHTML = '<option value="">اختر الصنف</option>' +
+                        inventoryItems.map(item => 
+                            `<option value="${item.id}" data-unit="${item.unit}" data-stock="${item.quantity}">
+                                ${item.itemName} (${item.quantity} ${item.unit})
+                            </option>`
+                        ).join('');
+                }
+            } catch (error) {
+                showAlert('خطأ في تحميل المخزون', 'danger');
+            }
+        }
+        
+        function updateStockInfo() {
+            const select = document.getElementById('itemSelect');
+            const option = select.options[select.selectedIndex];
+            const stock = option.dataset.stock;
+            const unit = option.dataset.unit;
+            
+            const info = document.getElementById('stockInfo');
+            if (stock) {
+                info.textContent = `المخزون المتاح: ${stock} ${unit}`;
+                document.getElementById('quantity').max = stock;
+            } else {
+                info.textContent = '';
+            }
+        }
+        
+        async function addSale(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            
+            // التحقق من الكمية
+            const item = inventoryItems.find(i => i.id === data.itemId);
+            if (item && parseFloat(data.quantity) > item.quantity) {
+                showAlert('الكمية المطلوبة غير متوفرة في المخزون', 'danger');
+                return;
+            }
+            
+            try {
+                showGlobalLoading();
+                const response = await API.addSale(data);
+                if (response.success) {
+                    showAlert('تم تسجيل البيع بنجاح', 'success');
+                    e.target.reset();
+                    await loadInventoryForSale(); // تحديث المخزون
+                    await loadSales(); // تحديث المبيعات
+                } else {
+                    showAlert(response.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('حدث خطأ', 'danger');
+            } finally {
+                hideGlobalLoading();
+            }
+        }
+        
+        async function loadSales() {
+            try {
+                const response = await API.getSales();
+                if (response.success) {
+                    salesData = response.sales || [];
+                    displaySales(salesData);
+                    updateTodaySummary();
+                }
+            } catch (error) {
+                showAlert('خطأ في تحميل المبيعات', 'danger');
+            }
+        }
+        
+        function displaySales(sales) {
+            const tbody = document.getElementById('salesTableBody');
+            
+            if (sales.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center;">لا توجد مبيعات</td></tr>';
+                return;
+            }
+            
+            // ترتيب تنازلي حسب التاريخ
+            sales.sort((a, b) => new Date(b.saleDate) - new Date(a.saleDate));
+            
+            tbody.innerHTML = sales.map(sale => {
+                const item = inventoryItems.find(i => i.id === sale.itemId);
+                const itemName = item ? item.itemName : 'غير معروف';
+                const date = new Date(sale.saleDate).toLocaleString('ar-EG');
+                
+                return `
+                    <tr>
+                        <td>${date}</td>
+                        <td>${itemName}</td>
+                        <td>${sale.quantity}</td>
+                        <td>${parseFloat(sale.totalPrice).toFixed(2)}</td>
+                        <td>${sale.customerName || '-'}</td>
+                        <td>${sale.customerPhone || '-'}</td>
+                        <td>${sale.petName || '-'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function updateTodaySummary() {
+            const today = new Date().toISOString().split('T')[0];
+            const todaySales = salesData.filter(s => s.saleDate && s.saleDate.split('T')[0] === today);
+            
+            const total = todaySales.reduce((sum, s) => sum + parseFloat(s.totalPrice || 0), 0);
+            const uniquePhones = new Set(todaySales.map(s => s.customerPhone).filter(p => p));
+            
+            document.getElementById('todayTotal').textContent = total.toFixed(2);
+            document.getElementById('salesCount').textContent = todaySales.length;
+            document.getElementById('uniqueCustomers').textContent = uniquePhones.size;
+        }
+        
+        function filterSalesByDate() {
+            const date = document.getElementById('filterDate').value;
+            if (!date) return;
+            
+            const filtered = salesData.filter(s => s.saleDate && s.saleDate.split('T')[0] === date);
+            displaySales(filtered);
+        }
+        
+        function loadAllSales() {
+            displaySales(salesData);
+            document.getElementById('filterDate').value = new Date().toISOString().split('T')[0];
+        }
+        
+        function applySavedTheme() {
+            const darkTheme = localStorage.getItem('darkTheme') === 'true';
+            if (darkTheme) {
+                document.body.classList.add('dark-theme');
+                document.querySelector('.theme-toggle i').classList.replace('fa-moon', 'fa-sun');
+                document.querySelector('.theme-toggle span').textContent = 'الوضع الفاتح';
+            }
+        }
+        
+        function toggleTheme() {
+            document.body.classList.toggle('dark-theme');
+            const isDark = document.body.classList.contains('dark-theme');
+            localStorage.setItem('darkTheme', isDark);
+            
+            const icon = document.querySelector('.theme-toggle i');
+            const text = document.querySelector('.theme-toggle span');
+            
+            if (isDark) {
+                icon.classList.replace('fa-moon', 'fa-sun');
+                text.textContent = 'الوضع الفاتح';
+            } else {
+                icon.classList.replace('fa-sun', 'fa-moon');
+                text.textContent = 'الوضع الداكن';
+            }
+        }
+    </script>
+</body>
+</html>

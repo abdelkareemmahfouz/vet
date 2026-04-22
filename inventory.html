@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<!--     
+     Develped by: abdekareem mafouz 
+    01090075321
+    abdelkareemmahfouz@gmail.com  -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة المخزون - عيادتي البيطرية</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .inventory-filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .threshold-input {
+            width: 80px;
+        }
+        
+        .stock-low {
+            color: #fc5c65;
+            font-weight: bold;
+        }
+        
+        .stock-ok {
+            color: #42b72a;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-brand">
+            <i class="fas fa-paw"></i>
+            <span>عيادتي البيطرية</span>
+        </div>
+        <div class="navbar-menu">
+            <span id="userName"></span>
+            <button class="theme-toggle" onclick="toggleTheme()">
+                <i class="fas fa-moon"></i>
+                <span>الوضع الداكن</span>
+            </button>
+            <a href="dashboard.html" class="btn-outline">
+                <i class="fas fa-arrow-right"></i> الرئيسية
+            </a>
+        </div>
+    </nav>
+    
+    <div class="container">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2><i class="fas fa-box"></i> إدارة المخزون</h2>
+                <button class="btn btn-primary" onclick="openAddItemModal()">
+                    <i class="fas fa-plus"></i> إضافة صنف جديد
+                </button>
+            </div>
+            
+            <div class="inventory-filters">
+                <input type="text" class="form-control" id="searchInput" placeholder="بحث عن صنف..." style="flex: 1;">
+                <select class="form-control" id="categoryFilter" style="width: 200px;">
+                    <option value="">جميع الفئات</option>
+                    <option value="أدوية">أدوية</option>
+                    <option value="لقاحات">لقاحات</option>
+                    <option value="مستلزمات">مستلزمات</option>
+                    <option value="أغذية">أغذية</option>
+                </select>
+                <button class="btn btn-secondary" onclick="checkLowStock()">
+                    <i class="fas fa-exclamation-triangle"></i> عرض المنخفض فقط
+                </button>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table" id="inventoryTable">
+                    <thead>
+                        <tr>
+                            <th>اسم الصنف</th>
+                            <th>الكمية</th>
+                            <th>الوحدة</th>
+                            <th>تاريخ الدخول</th>
+                            <th>المورد</th>
+                            <th>رقم المورد</th>
+                            <th>تاريخ الاستحقاق</th>
+                            <th>حد التنبيه</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal إضافة/تعديل صنف -->
+    <div class="modal" id="itemModal" style="display: none;">
+        <div class="modal-content card">
+            <h3 id="modalTitle">إضافة صنف جديد</h3>
+            <form id="itemForm" onsubmit="saveItem(event)">
+                <input type="hidden" id="itemId" name="id">
+                <div class="form-group">
+                    <label>اسم الصنف *</label>
+                    <input type="text" name="itemName" class="form-control" required>
+                </div>
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label>الكمية *</label>
+                        <input type="number" name="quantity" class="form-control" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label>الوحدة *</label>
+                        <select name="unit" class="form-control" required>
+                            <option value="عبوة">عبوة</option>
+                            <option value="قرص">قرص</option>
+                            <option value="مل">مل</option>
+                            <option value="جم">جم</option>
+                            <option value="كجم">كجم</option>
+                            <option value="لتر">لتر</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label>تاريخ الدخول</label>
+                        <input type="date" name="entryDate" class="form-control" value="${new Date().toISOString().split('T')[0]}">
+                    </div>
+                    <div class="form-group">
+                        <label>تاريخ الاستحقاق (إن وجد)</label>
+                        <input type="date" name="dueDate" class="form-control">
+                    </div>
+                </div>
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label>اسم المورد</label>
+                        <input type="text" name="supplierName" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>رقم هاتف المورد</label>
+                        <input type="tel" name="supplierPhone" class="form-control">
+                    </div>
+                </div>
+                <div class="grid grid-2">
+                    <div class="form-group">
+                        <label>الفئة</label>
+                        <select name="category" class="form-control">
+                            <option value="أدوية">أدوية</option>
+                            <option value="لقاحات">لقاحات</option>
+                            <option value="مستلزمات">مستلزمات</option>
+                            <option value="أغذية">أغذية</option>
+                            <option value="أخرى">أخرى</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>حد التنبيه (الكمية الدنيا)</label>
+                        <input type="number" name="minThreshold" class="form-control" value="5" required>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">حفظ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        let inventoryItems = [];
+        let currentUser;
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            currentUser = checkAuth();
+            if (!currentUser) return;
+            
+            document.getElementById('userName').textContent = currentUser.name;
+            applySavedTheme();
+            await loadInventory();
+            
+            // فلترة مباشرة
+            document.getElementById('searchInput').addEventListener('input', filterInventory);
+            document.getElementById('categoryFilter').addEventListener('change', filterInventory);
+        });
+        
+        async function loadInventory() {
+            try {
+                showGlobalLoading();
+                const response = await API.getInventory();
+                if (response.success) {
+                    inventoryItems = response.items;
+                    displayInventory(inventoryItems);
+                }
+            } catch (error) {
+                showAlert('خطأ في تحميل المخزون', 'danger');
+            } finally {
+                hideGlobalLoading();
+            }
+        }
+        
+        function displayInventory(items) {
+            const tbody = document.getElementById('inventoryTableBody');
+            
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align: center;">لا توجد أصناف في المخزون</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = items.map(item => {
+                const isLow = item.quantity <= item.minThreshold;
+                const dueDate = item.dueDate ? formatDate(item.dueDate) : '-';
+                const entryDate = item.entryDate ? formatDate(item.entryDate) : '-';
+                
+                return `
+                    <tr>
+                        <td>${item.itemName}</td>
+                        <td class="${isLow ? 'stock-low' : 'stock-ok'}">
+                            <strong>${item.quantity}</strong>
+                        </td>
+                        <td>${item.unit}</td>
+                        <td>${entryDate}</td>
+                        <td>${item.supplierName || '-'}</td>
+                        <td>${item.supplierPhone || '-'}</td>
+                        <td>${dueDate}</td>
+                        <td>${item.minThreshold}</td>
+                        <td>
+                            <button class="btn-outline" onclick='editItem(${JSON.stringify(item)})' style="margin-left: 5px;">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-outline" onclick="adjustQuantity('${item.id}')">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function filterInventory() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const category = document.getElementById('categoryFilter').value;
+            
+            let filtered = inventoryItems;
+            
+            if (searchTerm) {
+                filtered = filtered.filter(item => 
+                    item.itemName.toLowerCase().includes(searchTerm) ||
+                    (item.supplierName && item.supplierName.toLowerCase().includes(searchTerm))
+                );
+            }
+            
+            if (category) {
+                filtered = filtered.filter(item => item.category === category);
+            }
+            
+            displayInventory(filtered);
+        }
+        
+        function checkLowStock() {
+            const lowItems = inventoryItems.filter(item => item.quantity <= item.minThreshold);
+            displayInventory(lowItems);
+            document.getElementById('categoryFilter').value = '';
+            document.getElementById('searchInput').value = '';
+        }
+        
+        function openAddItemModal() {
+            document.getElementById('modalTitle').textContent = 'إضافة صنف جديد';
+            document.getElementById('itemForm').reset();
+            document.getElementById('itemId').value = '';
+            document.getElementById('itemModal').style.display = 'flex';
+        }
+        
+        function editItem(item) {
+            document.getElementById('modalTitle').textContent = 'تعديل الصنف';
+            const form = document.getElementById('itemForm');
+            
+            // تعبئة الحقول
+            for (let key in item) {
+                const field = form.querySelector(`[name="${key}"]`);
+                if (field) field.value = item[key];
+            }
+            
+            document.getElementById('itemModal').style.display = 'flex';
+        }
+        
+        function closeModal() {
+            document.getElementById('itemModal').style.display = 'none';
+        }
+        
+        async function saveItem(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            
+            try {
+                showGlobalLoading();
+                let response;
+                if (data.id) {
+                    response = await API.updateInventoryItem(data);
+                } else {
+                    response = await API.addInventoryItem(data);
+                }
+                
+                if (response.success) {
+                    showAlert(data.id ? 'تم تحديث الصنف بنجاح' : 'تم إضافة الصنف بنجاح', 'success');
+                    closeModal();
+                    await loadInventory();
+                } else {
+                    showAlert(response.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('حدث خطأ', 'danger');
+            } finally {
+                hideGlobalLoading();
+            }
+        }
+        
+        async function adjustQuantity(itemId) {
+            const item = inventoryItems.find(i => i.id === itemId);
+            const newQty = prompt(`تعديل كمية ${item.itemName}:`, item.quantity);
+            
+            if (newQty !== null && !isNaN(newQty)) {
+                try {
+                    showGlobalLoading();
+                    const response = await API.updateInventoryItem({
+                        id: itemId,
+                        quantity: parseFloat(newQty)
+                    });
+                    
+                    if (response.success) {
+                        showAlert('تم تحديث الكمية بنجاح', 'success');
+                        await loadInventory();
+                    }
+                } catch (error) {
+                    showAlert('حدث خطأ', 'danger');
+                } finally {
+                    hideGlobalLoading();
+                }
+            }
+        }
+        
+        function applySavedTheme() {
+            const darkTheme = localStorage.getItem('darkTheme') === 'true';
+            if (darkTheme) {
+                document.body.classList.add('dark-theme');
+                document.querySelector('.theme-toggle i').classList.replace('fa-moon', 'fa-sun');
+                document.querySelector('.theme-toggle span').textContent = 'الوضع الفاتح';
+            }
+        }
+        
+        function toggleTheme() {
+            document.body.classList.toggle('dark-theme');
+            const isDark = document.body.classList.contains('dark-theme');
+            localStorage.setItem('darkTheme', isDark);
+            
+            const icon = document.querySelector('.theme-toggle i');
+            const text = document.querySelector('.theme-toggle span');
+            
+            if (isDark) {
+                icon.classList.replace('fa-moon', 'fa-sun');
+                text.textContent = 'الوضع الفاتح';
+            } else {
+                icon.classList.replace('fa-sun', 'fa-moon');
+                text.textContent = 'الوضع الداكن';
+            }
+        }
+        
+        // إغلاق المودال عند النقر خارجه
+        window.onclick = function(event) {
+            const modal = document.getElementById('itemModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+    
+    <style>
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        
+        .modal-content {
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+    </style>
+</body>
+</html>
